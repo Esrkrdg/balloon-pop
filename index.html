@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Balloon Pop</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #101623;
+      color: white;
+      touch-action: none;
+    }
+
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      font-size: 18px;
+      z-index: 2;
+    }
+
+    #soundBtn {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 6;
+      font-size: 22px;
+      background: rgba(255,255,255,.12);
+      border: 0;
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    #target {
+      position: fixed;
+      width: 76px;
+      height: 76px;
+      border: 0;
+      background: none;
+      font-size: 56px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      z-index: 2;
+    }
+
+    .bonus {
+      position: fixed;
+      width: 42px;
+      height: 42px;
+      font-size: 34px;
+      display: grid;
+      place-items: center;
+      z-index: 1;
+    }
+
+    .dog {
+      position: fixed;
+      width: 56px;
+      height: 56px;
+      font-size: 44px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      z-index: 3;
+      animation: dogPop 0.25s ease-out, wiggle 0.9s ease-in-out 0.25s infinite;
+    }
+
+    @keyframes dogPop {
+      from { transform: scale(0); }
+      to   { transform: scale(1); }
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-10deg); }
+      50%      { transform: rotate(10deg); }
+    }
+
+    .arrow {
+      position: fixed;
+      font-size: 20px;
+      color: #06d6a0;
+      z-index: 4;
+      pointer-events: none;
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+
+    .trail {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      z-index: 3;
+      pointer-events: none;
+      animation: trailFade 0.5s ease-out forwards;
+    }
+
+    @keyframes trailFade {
+      to {
+        transform: scale(0.3);
+        opacity: 0;
+      }
+    }
+
+    #startBtn {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 16px 28px;
+      font-size: 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #06d6a0;
+      color: #073b4c;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 3;
+    }
+
+    #msg {
+      position: fixed;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #cbd5e1;
+      z-index: 2;
+      padding: 0 16px;
+    }
+
+    .pop {
+      position: fixed;
+      z-index: 4;
+      color: #06d6a0;
+      font-weight: bold;
+      font-size: 22px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: rise 0.5s ease-out forwards;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.8);
+      }
+      to {
+        opacity: 0;
+        transform: translate(-50%, -130%) scale(1.3);
+      }
+    }
+
+    .particle {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      z-index: 5;
+      pointer-events: none;
+      border-radius: 1px;
+      transform: translate(-50%, -50%);
+      animation: burst 0.7s ease-out forwards;
+    }
+
+    @keyframes burst {
+      to {
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    Score: <span id="score">0</span>
+    · Best: <span id="best">0</span>
+    · Time: <span id="time">30</span>
+  </div>
+
+  <button id="soundBtn">🔊</button>
+  <button id="startBtn">Start 30s</button>
+  <button id="target" class="hidden" aria-label="balloon">🎈</button>
+  <div id="msg">Pop the balloon. Catch the dog for +5!</div>
+
+  <script>
+    const target = document.getElementById("target");
+    const startBtn = document.getElementById("startBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const timeEl = document.getElementById("time");
+    const msg = document.getElementById("msg");
+
+    let score = 0;
+    let best = loadBest();
+    let timeLeft = 30;
+    let timerId = null;
+    let playing = false;
+    let muted = false;
+
+    let arrows = [];
+    let bonuses = [];
+    let dogs = [];
+    let rafId = null;
+    let bonusTimer = null;
+    let dogTimer = null;
+
+    let drawing = false;
+    let lastTrailTime = 0;
+
+    const ARROW_SPEED = 6;
+    const MAX_ARROWS = 40;
+    const MAX_BONUSES = 3;
+    const MAX_DOGS = 1;
+    const DOG_LIFE = 3000;
+
+        const ANIMALS = [
+      { emoji: "🐴", name: "Horse" },
+      { emoji: "🐮", name: "Cow" },
+      { emoji: "🐦‍⬛", name: "Raven" },
+      { emoji: "🐶", name: "Dog" },
+      { emoji: "🐱", name: "Cat" },
+      { emoji: "🐔", name: "Chicken" }
+    ];
+
+    bestEl.textContent = best;
+    timeEl.textContent = timeLeft;
+
+    function loadBest() {
+      try {
+        return Number(localStorage.getItem("tapBest") || 0);
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveBest(value) {
+      try {
+        localStorage.setItem("tapBest", value);
+      } catch (e) {}
+    }
+
+    let audioCtx = null;
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    // One small tone. when = seconds from now.
+    function blip(type, f0, f1, when, dur, vol) {
+      if (!audioCtx) return;
+
+      const t = audioCtx.currentTime + when;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t);
+      if (f1) {
+        osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      }
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    }
+
+    function playAnimalSound(name) {
+      if (muted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      if (name === "Dog") {
+        // bark: rough downward sweep
+        blip("sawtooth", 420, 130, 0, 0.18, 0.3);
+      } else if (name === "Cat") {
+        // meow: rise then fall
+        blip("sawtooth", 450, 850, 0, 0.12, 0.15);
+        blip("sawtooth", 850, 380, 0.12, 0.33, 0.15);
+      } else if (name === "Duck") {
+        // quack quack
+        blip("square", 280, 160, 0, 0.14, 0.15);
+        blip("square", 280, 160, 0.18, 0.14, 0.15);
+      } else if (name === "Frog") {
+        // ribbit ribbit: low croaks
+        blip("sawtooth", 110, 90, 0, 0.13, 0.22);
+        blip("sawtooth", 110, 90, 0.16, 0.13, 0.22);
+      } else if (name === "Monkey") {
+        // fast chatter
+        for (let i = 0; i < 6; i++) {
+          blip("square", 700 + (i % 2) * 150, null, i * 0.09, 0.06, 0.1);
+        }
+      }
+    }
+
+    function tone(freq, duration, type, volume) {
+      if (muted) return;
+      ensureAudio();
+      blip(type || "sine", freq, null, 0, duration, volume || 0.2);
+    }
+
+    function moveTarget() {
+      const size = Math.max(44, 76 - score * 1.5);
+      target.style.width = size + "px";
+      target.style.height = size + "px";
+      target.style.fontSize = Math.max(34, Math.round(size * 0.75)) + "px";
+
+      const pad = 20;
+      const maxX = window.innerWidth - target.offsetWidth - pad;
+      const maxY = window.innerHeight - target.offsetHeight - pad;
+
+      const x = pad + Math.random() * Math.max(0, maxX - pad);
+      const y = pad + Math.random() * Math.max(0, maxY - pad);
+
+      target.style.left = x + "px";
+      target.style.top = y + "px";
+    }
+
+    function makePop(x, y, text) {
+      const pop = document.createElement("div");
+      pop.className = "pop";
+      pop.textContent = text;
+      pop.style.left = x + "px";
+      pop.style.top = y + "px";
+      document.body.appendChild(pop);
+
+      setTimeout(() => {
+        pop.remove();
+      }, 500);
+    }
+
+    function addPoint(x, y, amount) {
+      score += amount;
+      scoreEl.textContent = score;
+
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        saveBest(best);
+      }
+
+      makePop(x, y, "+" + amount);
+    }
+
+    function explodeAt(x, y) {
+      const colors = ["#ffffff", "#ffd166", "#ef476f", "#06d6a0", "#118ab2"];
+
+      for (let i = 0; i < 12; i++) {
+        const p = document.createElement("div");
+        p.className = "particle";
+
+        p.style.left = x + "px";
+        p.style.top = y + "px";
+        p.style.background = colors[i % colors.length];
+
+        const size = 4 + Math.random() * 6;
+        p.style.width = size + "px";
+        p.style.height = size + "px";
+
+        const dx = (Math.random() - 0.5) * 120;
+        const dy = 35 + Math.random() * 120;
+        const rot = (Math.random() - 0.5) * 360;
+
+        p.style.setProperty("--dx", dx + "px");
+        p.style.setProperty("--dy", dy + "px");
+        p.style.setProperty("--rot", rot + "deg");
+
+        document.body.appendChild(p);
+
+        setTimeout(() => {
+          p.remove();
+        }, 750);
+      }
+    }
+
+    function burstTarget() {
+      const cx = target.offsetLeft + target.offsetWidth / 2;
+      const cy = target.offsetTop + target.offsetHeight / 2;
+      explodeAt(cx, cy);
+    }
+
+    function spawnBonus() {
+      if (!playing) return;
+      if (bonuses.length >= MAX_BONUSES) return;
+
+      const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+
+      const el = document.createElement("div");
+      el.className = "bonus";
+      el.textContent = animal.emoji;
+
+      const size = 42;
+      const pad = 40;
+
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - size - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - size - pad * 2);
+
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      document.body.appendChild(el);
+      bonuses.push({ el: el, x: x, y: y, size: size, animal: animal });
+    }
+
+    function removeDog(dog) {
+      clearTimeout(dog.life);
+      dog.el.remove();
+
+      const index = dogs.indexOf(dog);
+      if (index !== -1) {
+        dogs.splice(index, 1);
+      }
+    }
+
+    function spawnDog() {
+      if (!playing) return;
+      if (dogs.length >= MAX_DOGS) return;
+
+      const el = document.createElement("div");
+      el.className = "dog";
+      el.textContent = "🐶";
+
+      const size = 56;
+      const pad = 30;
+
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - size - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - size - pad * 2);
+
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      document.body.appendChild(el);
+      playAnimalSound("Dog");
+
+      const dog = { el: el, life: null };
+
+      dog.life = setTimeout(() => {
+        removeDog(dog);
+      }, DOG_LIFE);
+
+      dogs.push(dog);
+
+      el.addEventListener("pointerdown", (event) => {
+        if (!playing) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+
+        addPoint(cx, cy, 5);
+        explodeAt(cx, cy);
+        playAnimalSound("Dog");
+        removeDog(dog);
+      });
+    }
+
+    function fireArrows(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        if (arrows.length >= MAX_ARROWS) return;
+
+        const el = document.createElement("div");
+        el.className = "arrow";
+        el.textContent = "➤";
+
+        const angle = Math.random() * Math.PI * 2;
+        const dx = Math.cos(angle) * ARROW_SPEED;
+        const dy = Math.sin(angle) * ARROW_SPEED;
+
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.transform = "translate(-50%, -50%) rotate(" + (angle * 180 / Math.PI) + "deg)";
+
+        document.body.appendChild(el);
+        arrows.push({ el: el, x: x, y: y, dx: dx, dy: dy });
+      }
+    }
+
+    function gameLoop() {
+      for (let i = arrows.length - 1; i >= 0; i--) {
+        const a = arrows[i];
+
+        a.x += a.dx;
+        a.y += a.dy;
+
+        a.el.style.left = a.x + "px";
+        a.el.style.top = a.y + "px";
+
+        if (a.x < -40 || a.x > window.innerWidth + 40 ||
+            a.y < -40 || a.y > window.innerHeight + 40) {
+          a.el.remove();
+          arrows.splice(i, 1);
+          continue;
+        }
+
+        for (let j = bonuses.length - 1; j >= 0; j--) {
+          const b = bonuses[j];
+          const bx = b.x + b.size / 2;
+          const by = b.y + b.size / 2;
+
+          const dist = Math.hypot(a.x - bx, a.y - by);
+
+          if (dist < b.size / 2 + 12) {
+            explodeAt(bx, by);
+            addPoint(bx, by, 1);
+            playAnimalSound(b.animal.name);
+            fireArrows(bx, by, 2);
+
+            b.el.remove();
+            bonuses.splice(j, 1);
+
+            a.el.remove();
+            arrows.splice(i, 1);
+            break;
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function trailDot(x, y) {
+      const dot = document.createElement("div");
+      dot.className = "trail";
+      dot.style.left = x + "px";
+      dot.style.top = y + "px";
+      document.body.appendChild(dot);
+
+      setTimeout(() => {
+        dot.remove();
+      }, 500);
+    }
+
+    function clearField() {
+      for (let i = 0; i < arrows.length; i++) {
+        arrows[i].el.remove();
+      }
+      arrows = [];
+
+      for (let i = 0; i < bonuses.length; i++) {
+        bonuses[i].el.remove();
+      }
+      bonuses = [];
+
+      for (let i = 0; i < dogs.length; i++) {
+        clearTimeout(dogs[i].life);
+        dogs[i].el.remove();
+      }
+      dogs = [];
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 30;
+
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      msg.textContent = "Pop the balloon. Catch the dog for +5!";
+
+      playing = true;
+      startBtn.classList.add("hidden");
+      target.classList.remove("hidden");
+
+      clearField();
+
+      for (let i = 0; i < 2; i++) {
+        spawnBonus();
+      }
+
+      bonusTimer = setInterval(spawnBonus, 4000);
+      dogTimer = setInterval(spawnDog, 5000);
+
+      clearInterval(timerId);
+      cancelAnimationFrame(rafId);
+
+      moveTarget();
+      rafId = requestAnimationFrame(gameLoop);
+
+      timerId = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(timerId);
+      clearInterval(bonusTimer);
+      clearInterval(dogTimer);
+      cancelAnimationFrame(rafId);
+
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      clearField();
+
+      target.classList.add("hidden");
+      startBtn.classList.remove("hidden");
+      startBtn.textContent = "Play again";
+
+      msg.textContent = "Time! You scored " + score + ".";
+    }
+
+    target.addEventListener("pointerdown", (event) => {
+      if (!playing) return;
+      event.preventDefault();
+
+      const cx = target.offsetLeft + target.offsetWidth / 2;
+      const cy = target.offsetTop + target.offsetHeight / 2;
+
+      addPoint(event.clientX, event.clientY, 1);
+      tone(523, 0.15, "sine", 0.25);
+      burstTarget();
+      fireArrows(cx, cy, 2);
+      moveTarget();
+    });
+
+    startBtn.addEventListener("click", startGame);
+
+    soundBtn.addEventListener("click", () => {
+      muted = !muted;
+      soundBtn.textContent = muted ? "🔇" : "🔊";
+      if (muted) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    });
+
+    window.addEventListener("pointerdown", () => {
+      drawing = true;
+    });
+
+    window.addEventListener("pointermove", (event) => {
+      if (!drawing) return;
+
+      const now = performance.now();
+      if (now - lastTrailTime < 50) return;
+      lastTrailTime = now;
+
+      trailDot(event.clientX, event.clientY);
+    });
+
+    window.addEventListener("pointerup", () => {
+      drawing = false;
+    });
+
+    window.addEventListener("pointercancel", () => {
+      drawing = false;
+    });
+
+    window.addEventListener("resize", () => {
+      if (playing) moveTarget();
+    });
+  </script>
+</body>
+</html>

@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Balloon Pop</title>
   <style>
     html, body {
@@ -20,14 +23,14 @@
       top: 14px;
       left: 14px;
       font-size: 18px;
-      z-index: 2;
+      z-index: 8;
     }
 
     #soundBtn {
       position: fixed;
       top: 10px;
       right: 12px;
-      z-index: 6;
+      z-index: 8;
       font-size: 22px;
       background: rgba(255,255,255,.12);
       border: 0;
@@ -38,40 +41,51 @@
 
     #target {
       position: fixed;
-      width: 76px;
-      height: 76px;
       border: 0;
       background: none;
-      font-size: 56px;
       display: grid;
       place-items: center;
       cursor: pointer;
       user-select: none;
       touch-action: none;
-      z-index: 2;
+      z-index: 5;
     }
 
     .bonus {
       position: fixed;
-      width: 42px;
-      height: 42px;
-      font-size: 34px;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .moon {
+      position: fixed;
       display: grid;
       place-items: center;
       z-index: 1;
     }
 
+    .star {
+      position: fixed;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+    }
+
     .dog {
       position: fixed;
-      width: 56px;
-      height: 56px;
-      font-size: 44px;
       display: grid;
       place-items: center;
       cursor: pointer;
       user-select: none;
       touch-action: none;
-      z-index: 3;
+      z-index: 4;
       animation: dogPop 0.25s ease-out, wiggle 0.9s ease-in-out 0.25s infinite;
     }
 
@@ -89,17 +103,17 @@
       position: fixed;
       font-size: 20px;
       color: #06d6a0;
-      z-index: 4;
+      z-index: 6;
       pointer-events: none;
       transform: translate(-50%, -50%) rotate(0deg);
     }
 
     .trail {
       position: fixed;
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.4);
       z-index: 3;
       pointer-events: none;
       animation: trailFade 0.5s ease-out forwards;
@@ -125,7 +139,7 @@
       color: #073b4c;
       font-weight: bold;
       cursor: pointer;
-      z-index: 3;
+      z-index: 7;
     }
 
     #msg {
@@ -135,13 +149,13 @@
       right: 0;
       text-align: center;
       color: #cbd5e1;
-      z-index: 2;
+      z-index: 8;
       padding: 0 16px;
     }
 
     .pop {
       position: fixed;
-      z-index: 4;
+      z-index: 7;
       color: #06d6a0;
       font-weight: bold;
       font-size: 22px;
@@ -165,7 +179,7 @@
       position: fixed;
       width: 7px;
       height: 7px;
-      z-index: 5;
+      z-index: 7;
       pointer-events: none;
       border-radius: 1px;
       transform: translate(-50%, -50%);
@@ -188,13 +202,12 @@
   <div id="hud">
     Score: <span id="score">0</span>
     · Best: <span id="best">0</span>
-    · Time: <span id="time">30</span>
   </div>
 
   <button id="soundBtn">🔊</button>
-  <button id="startBtn">Start 30s</button>
+  <button id="startBtn">Start</button>
   <button id="target" class="hidden" aria-label="balloon">🎈</button>
-  <div id="msg">Pop the balloon. Catch the dog for +5!</div>
+  <div id="msg">Pop the balloon — or just slide your finger over things!</div>
 
   <script>
     const target = document.getElementById("target");
@@ -202,33 +215,41 @@
     const soundBtn = document.getElementById("soundBtn");
     const scoreEl = document.getElementById("score");
     const bestEl = document.getElementById("best");
-    const timeEl = document.getElementById("time");
     const msg = document.getElementById("msg");
 
     let score = 0;
     let best = loadBest();
-    let timeLeft = 30;
-    let timerId = null;
     let playing = false;
     let muted = false;
 
     let arrows = [];
     let bonuses = [];
+    let moons = [];
+    let stars = [];
     let dogs = [];
     let rafId = null;
-    let bonusTimer = null;
+    let animalTimer = null;
+    let moonTimer = null;
     let dogTimer = null;
 
     let drawing = false;
     let lastTrailTime = 0;
+    let lastBalloonPop = 0;
 
     const ARROW_SPEED = 6;
-    const MAX_ARROWS = 40;
-    const MAX_BONUSES = 3;
+    const MAX_ARROWS = 30;
+    const MAX_ANIMALS = 3;
+    const MAX_MOONS = 2;
+    const MAX_STARS = 14;
     const MAX_DOGS = 1;
-    const DOG_LIFE = 3000;
 
-        const ANIMALS = [
+    const BALLOON_SIZE = 88;
+    const ANIMAL_SIZE = 84;
+    const MOON_SIZE = 132;
+    const STAR_SIZE = 38;
+    const DOG_SIZE = 72;
+
+    const ANIMALS = [
       { emoji: "🐴", name: "Horse" },
       { emoji: "🐮", name: "Cow" },
       { emoji: "🐦‍⬛", name: "Raven" },
@@ -237,8 +258,9 @@
       { emoji: "🐔", name: "Chicken" }
     ];
 
+    const MOON_FACES = ["🌕", "🌖", "🌗", "🌘", "🌒", "🌓", "🌔"];
+
     bestEl.textContent = best;
-    timeEl.textContent = timeLeft;
 
     function loadBest() {
       try {
@@ -267,7 +289,7 @@
       } catch (e) {}
     }
 
-    // One small tone. when = seconds from now.
+    // One small tone. "when" = seconds from now.
     function blip(type, f0, f1, when, dur, vol) {
       if (!audioCtx) return;
 
@@ -297,50 +319,60 @@
       ensureAudio();
       if (!audioCtx) return;
 
-      if (name === "Dog") {
-        // bark: rough downward sweep
+      if (name === "Horse") {
+        blip("sawtooth", 600, 900, 0, 0.15, 0.18);
+        blip("sawtooth", 900, 400, 0.15, 0.4, 0.18);
+      } else if (name === "Cow") {
+        blip("sawtooth", 170, 120, 0, 0.7, 0.22);
+      } else if (name === "Raven") {
+        blip("sawtooth", 520, 300, 0, 0.12, 0.2);
+        blip("sawtooth", 520, 300, 0.16, 0.12, 0.2);
+      } else if (name === "Dog") {
         blip("sawtooth", 420, 130, 0, 0.18, 0.3);
       } else if (name === "Cat") {
-        // meow: rise then fall
         blip("sawtooth", 450, 850, 0, 0.12, 0.15);
         blip("sawtooth", 850, 380, 0.12, 0.33, 0.15);
-      } else if (name === "Duck") {
-        // quack quack
-        blip("square", 280, 160, 0, 0.14, 0.15);
-        blip("square", 280, 160, 0.18, 0.14, 0.15);
-      } else if (name === "Frog") {
-        // ribbit ribbit: low croaks
-        blip("sawtooth", 110, 90, 0, 0.13, 0.22);
-        blip("sawtooth", 110, 90, 0.16, 0.13, 0.22);
-      } else if (name === "Monkey") {
-        // fast chatter
-        for (let i = 0; i < 6; i++) {
-          blip("square", 700 + (i % 2) * 150, null, i * 0.09, 0.06, 0.1);
-        }
+      } else if (name === "Chicken") {
+        blip("square", 500, 350, 0, 0.07, 0.14);
+        blip("square", 500, 350, 0.1, 0.07, 0.14);
+        blip("square", 500, 350, 0.2, 0.07, 0.14);
       }
     }
 
-    function tone(freq, duration, type, volume) {
+    function playMoonSound() {
       if (muted) return;
       ensureAudio();
-      blip(type || "sine", freq, null, 0, duration, volume || 0.2);
+      blip("sine", 880, null, 0, 0.2, 0.16);
+      blip("sine", 1318, null, 0.12, 0.25, 0.12);
     }
 
-    function moveTarget() {
-      const size = Math.max(44, 76 - score * 1.5);
-      target.style.width = size + "px";
-      target.style.height = size + "px";
-      target.style.fontSize = Math.max(34, Math.round(size * 0.75)) + "px";
+    function playStarSound() {
+      if (muted) return;
+      ensureAudio();
+      blip("sine", 1046, null, 0, 0.1, 0.12);
+    }
 
-      const pad = 20;
-      const maxX = window.innerWidth - target.offsetWidth - pad;
-      const maxY = window.innerHeight - target.offsetHeight - pad;
+    function placeBalloon() {
+      target.style.width = BALLOON_SIZE + "px";
+      target.style.height = BALLOON_SIZE + "px";
+      target.style.fontSize = Math.round(BALLOON_SIZE * 0.8) + "px";
+
+      const pad = 24;
+      const maxX = window.innerWidth - BALLOON_SIZE - pad;
+      const maxY = window.innerHeight - BALLOON_SIZE - pad;
 
       const x = pad + Math.random() * Math.max(0, maxX - pad);
       const y = pad + Math.random() * Math.max(0, maxY - pad);
 
       target.style.left = x + "px";
       target.style.top = y + "px";
+    }
+
+    function balloonCenter() {
+      return {
+        x: target.offsetLeft + target.offsetWidth / 2,
+        y: target.offsetTop + target.offsetHeight / 2
+      };
     }
 
     function makePop(x, y, text) {
@@ -400,33 +432,211 @@
       }
     }
 
-    function burstTarget() {
-      const cx = target.offsetLeft + target.offsetWidth / 2;
-      const cy = target.offsetTop + target.offsetHeight / 2;
-      explodeAt(cx, cy);
+    function popBalloon(px, py) {
+      const now = performance.now();
+      if (now - lastBalloonPop < 350) return;
+      lastBalloonPop = now;
+
+      const c = balloonCenter();
+
+      addPoint(px, py, 1);
+      if (!muted) {
+        ensureAudio();
+        blip("sine", 523, null, 0, 0.15, 0.25);
+      }
+      explodeAt(c.x, c.y);
+      fireArrows(c.x, c.y, 2);
+      placeBalloon();
     }
 
-    function spawnBonus() {
+    function spawnAnimal() {
       if (!playing) return;
-      if (bonuses.length >= MAX_BONUSES) return;
+      if (animalsCount() >= MAX_ANIMALS) return;
 
       const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
 
       const el = document.createElement("div");
       el.className = "bonus";
       el.textContent = animal.emoji;
+      el.style.width = ANIMAL_SIZE + "px";
+      el.style.height = ANIMAL_SIZE + "px";
+      el.style.fontSize = Math.round(ANIMAL_SIZE * 0.78) + "px";
 
-      const size = 42;
-      const pad = 40;
-
-      const x = pad + Math.random() * Math.max(0, window.innerWidth - size - pad * 2);
-      const y = pad + Math.random() * Math.max(0, window.innerHeight - size - pad * 2);
+      const pad = 30;
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - ANIMAL_SIZE - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - ANIMAL_SIZE - pad * 2);
 
       el.style.left = x + "px";
       el.style.top = y + "px";
 
       document.body.appendChild(el);
-      bonuses.push({ el: el, x: x, y: y, size: size, animal: animal });
+
+      const obj = { el: el, x: x, y: y, size: ANIMAL_SIZE, animal: animal };
+      bonuses.push(obj);
+
+      el.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        popAnimal(obj, false);
+      });
+    }
+
+    function animalsCount() {
+      return bonuses.length;
+    }
+
+    function popAnimal(obj, byArrow) {
+      const index = bonuses.indexOf(obj);
+      if (index === -1) return;
+
+      const cx = obj.x + obj.size / 2;
+      const cy = obj.y + obj.size / 2;
+
+      bonuses.splice(index, 1);
+      obj.el.remove();
+
+      addPoint(cx, cy, 1);
+      playAnimalSound(obj.animal.name);
+      explodeAt(cx, cy);
+
+      if (byArrow) {
+        fireArrows(cx, cy, 2);
+      }
+    }
+
+    function spawnMoon() {
+      if (!playing) return;
+      if (moons.length >= MAX_MOONS) return;
+
+      const el = document.createElement("div");
+      el.className = "moon";
+      el.textContent = MOON_FACES[Math.floor(Math.random() * MOON_FACES.length)];
+      el.style.width = MOON_SIZE + "px";
+      el.style.height = MOON_SIZE + "px";
+      el.style.fontSize = Math.round(MOON_SIZE * 0.78) + "px";
+
+      const pad = 25;
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - MOON_SIZE - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - MOON_SIZE - pad * 2);
+
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      document.body.appendChild(el);
+
+      moons.push({
+        el: el,
+        x: x,
+        y: y,
+        size: MOON_SIZE,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5
+      });
+    }
+
+    function destroyMoon(obj) {
+      const index = moons.indexOf(obj);
+      if (index === -1) return;
+
+      const cx = obj.x + obj.size / 2;
+      const cy = obj.y + obj.size / 2;
+
+      moons.splice(index, 1);
+      obj.el.remove();
+
+      addPoint(cx, cy, 2);
+      playMoonSound();
+      explodeAt(cx, cy);
+      spawnStars(cx, cy, 4 + Math.floor(Math.random() * 3));
+    }
+
+    function spawnStars(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        if (stars.length >= MAX_STARS) return;
+
+        const el = document.createElement("div");
+        el.className = "star";
+        el.textContent = "⭐";
+        el.style.width = STAR_SIZE + "px";
+        el.style.height = STAR_SIZE + "px";
+        el.style.fontSize = Math.round(STAR_SIZE * 0.8) + "px";
+
+        const sx = x - STAR_SIZE / 2;
+        const sy = y - STAR_SIZE / 2;
+
+        el.style.left = sx + "px";
+        el.style.top = sy + "px";
+
+        document.body.appendChild(el);
+
+        const obj = {
+          el: el,
+          x: sx,
+          y: sy,
+          size: STAR_SIZE,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          expires: performance.now() + 12000
+        };
+
+        stars.push(obj);
+
+        el.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          collectStar(obj);
+        });
+      }
+    }
+
+    function collectStar(obj) {
+      const index = stars.indexOf(obj);
+      if (index === -1) return;
+
+      const cx = obj.x + obj.size / 2;
+      const cy = obj.y + obj.size / 2;
+
+      stars.splice(index, 1);
+      obj.el.remove();
+
+      addPoint(cx, cy, 1);
+      playStarSound();
+    }
+
+    function spawnDog() {
+      if (!playing) return;
+      if (dogs.length >= MAX_DOGS) return;
+
+      const el = document.createElement("div");
+      el.className = "dog";
+      el.textContent = "🐶";
+      el.style.width = DOG_SIZE + "px";
+      el.style.height = DOG_SIZE + "px";
+      el.style.fontSize = Math.round(DOG_SIZE * 0.78) + "px";
+
+      const pad = 30;
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - DOG_SIZE - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - DOG_SIZE - pad * 2);
+
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      document.body.appendChild(el);
+      playAnimalSound("Dog");
+
+      const dog = { el: el, x: x, y: y, size: DOG_SIZE, life: null };
+
+      dog.life = setTimeout(() => {
+        removeDog(dog);
+      }, 6000);
+
+      dogs.push(dog);
+
+      el.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        catchDog(dog);
+      });
     }
 
     function removeDog(dog) {
@@ -439,47 +649,20 @@
       }
     }
 
-    function spawnDog() {
-      if (!playing) return;
-      if (dogs.length >= MAX_DOGS) return;
+    function catchDog(dog) {
+      const index = dogs.indexOf(dog);
+      if (index === -1) return;
 
-      const el = document.createElement("div");
-      el.className = "dog";
-      el.textContent = "🐶";
+      const cx = dog.x + dog.size / 2;
+      const cy = dog.y + dog.size / 2;
 
-      const size = 56;
-      const pad = 30;
+      dogs.splice(index, 1);
+      clearTimeout(dog.life);
+      dog.el.remove();
 
-      const x = pad + Math.random() * Math.max(0, window.innerWidth - size - pad * 2);
-      const y = pad + Math.random() * Math.max(0, window.innerHeight - size - pad * 2);
-
-      el.style.left = x + "px";
-      el.style.top = y + "px";
-
-      document.body.appendChild(el);
+      addPoint(cx, cy, 5);
       playAnimalSound("Dog");
-
-      const dog = { el: el, life: null };
-
-      dog.life = setTimeout(() => {
-        removeDog(dog);
-      }, DOG_LIFE);
-
-      dogs.push(dog);
-
-      el.addEventListener("pointerdown", (event) => {
-        if (!playing) return;
-        event.preventDefault();
-        event.stopPropagation();
-
-        const cx = x + size / 2;
-        const cy = y + size / 2;
-
-        addPoint(cx, cy, 5);
-        explodeAt(cx, cy);
-        playAnimalSound("Dog");
-        removeDog(dog);
-      });
+      explodeAt(cx, cy);
     }
 
     function fireArrows(x, y, count) {
@@ -503,7 +686,61 @@
       }
     }
 
+    // Sliding finger destroys things too — perfect for little hands.
+    function handleTouchAt(x, y) {
+      if (!playing) return;
+
+      // Balloon
+      const c = balloonCenter();
+      if (Math.hypot(x - c.x, y - c.y) < BALLOON_SIZE / 2 + 22) {
+        popBalloon(x, y);
+      }
+
+      // Animals
+      for (let i = bonuses.length - 1; i >= 0; i--) {
+        const b = bonuses[i];
+        const bx = b.x + b.size / 2;
+        const by = b.y + b.size / 2;
+        if (Math.hypot(x - bx, y - by) < b.size / 2 + 22) {
+          popAnimal(b, false);
+        }
+      }
+
+      // Moons
+      for (let i = moons.length - 1; i >= 0; i--) {
+        const m = moons[i];
+        const mx = m.x + m.size / 2;
+        const my = m.y + m.size / 2;
+        if (Math.hypot(x - mx, y - my) < m.size / 2 + 22) {
+          destroyMoon(m);
+        }
+      }
+
+      // Stars
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const s = stars[i];
+        const sx = s.x + s.size / 2;
+        const sy = s.y + s.size / 2;
+        if (Math.hypot(x - sx, y - sy) < s.size / 2 + 24) {
+          collectStar(s);
+        }
+      }
+
+      // Dog
+      for (let i = dogs.length - 1; i >= 0; i--) {
+        const d = dogs[i];
+        const dx = d.x + d.size / 2;
+        const dy = d.y + d.size / 2;
+        if (Math.hypot(x - dx, y - dy) < d.size / 2 + 22) {
+          catchDog(d);
+        }
+      }
+    }
+
     function gameLoop() {
+      const now = performance.now();
+
+      // Arrows
       for (let i = arrows.length - 1; i >= 0; i--) {
         const a = arrows[i];
 
@@ -520,26 +757,91 @@
           continue;
         }
 
+        let consumed = false;
+
+        // Arrow vs animal
         for (let j = bonuses.length - 1; j >= 0; j--) {
           const b = bonuses[j];
           const bx = b.x + b.size / 2;
           const by = b.y + b.size / 2;
 
-          const dist = Math.hypot(a.x - bx, a.y - by);
+          if (Math.hypot(a.x - bx, a.y - by) < b.size / 2 + 12) {
+            popAnimal(b, true);
+            a.el.remove();
+            arrows.splice(i, 1);
+            consumed = true;
+            break;
+          }
+        }
+        if (consumed) continue;
 
-          if (dist < b.size / 2 + 12) {
-            explodeAt(bx, by);
-            addPoint(bx, by, 1);
-            playAnimalSound(b.animal.name);
-            fireArrows(bx, by, 2);
+        // Arrow vs moon
+        for (let j = moons.length - 1; j >= 0; j--) {
+          const m = moons[j];
+          const mx = m.x + m.size / 2;
+          const my = m.y + m.size / 2;
 
-            b.el.remove();
-            bonuses.splice(j, 1);
+          if (Math.hypot(a.x - mx, a.y - my) < m.size / 2 + 12) {
+            destroyMoon(m);
+            a.el.remove();
+            arrows.splice(i, 1);
+            consumed = true;
+            break;
+          }
+        }
+        if (consumed) continue;
 
+        // Arrow vs star
+        for (let j = stars.length - 1; j >= 0; j--) {
+          const s = stars[j];
+          const sx = s.x + s.size / 2;
+          const sy = s.y + s.size / 2;
+
+          if (Math.hypot(a.x - sx, a.y - sy) < s.size / 2 + 12) {
+            collectStar(s);
             a.el.remove();
             arrows.splice(i, 1);
             break;
           }
+        }
+      }
+
+      // Moons drift slowly and bounce
+      for (let i = 0; i < moons.length; i++) {
+        const m = moons[i];
+
+        m.x += m.vx;
+        m.y += m.vy;
+
+        if (m.x < 10 || m.x > window.innerWidth - m.size - 10) m.vx *= -1;
+        if (m.y < 10 || m.y > window.innerHeight - m.size - 10) m.vy *= -1;
+
+        m.x = Math.max(10, Math.min(m.x, window.innerWidth - m.size - 10));
+        m.y = Math.max(10, Math.min(m.y, window.innerHeight - m.size - 10));
+
+        m.el.style.left = m.x + "px";
+        m.el.style.top = m.y + "px";
+      }
+
+      // Stars float and fade
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const s = stars[i];
+
+        s.x += s.vx;
+        s.y += s.vy;
+
+        if (s.x < 8 || s.x > window.innerWidth - s.size - 8) s.vx *= -1;
+        if (s.y < 8 || s.y > window.innerHeight - s.size - 8) s.vy *= -1;
+
+        s.el.style.left = s.x + "px";
+        s.el.style.top = s.y + "px";
+
+        const remain = s.expires - now;
+        if (remain <= 0) {
+          s.el.remove();
+          stars.splice(i, 1);
+        } else if (remain < 3000) {
+          s.el.style.opacity = remain / 3000;
         }
       }
 
@@ -559,15 +861,17 @@
     }
 
     function clearField() {
-      for (let i = 0; i < arrows.length; i++) {
-        arrows[i].el.remove();
-      }
+      for (let i = 0; i < arrows.length; i++) arrows[i].el.remove();
       arrows = [];
 
-      for (let i = 0; i < bonuses.length; i++) {
-        bonuses[i].el.remove();
-      }
+      for (let i = 0; i < bonuses.length; i++) bonuses[i].el.remove();
       bonuses = [];
+
+      for (let i = 0; i < moons.length; i++) moons[i].el.remove();
+      moons = [];
+
+      for (let i = 0; i < stars.length; i++) stars[i].el.remove();
+      stars = [];
 
       for (let i = 0; i < dogs.length; i++) {
         clearTimeout(dogs[i].life);
@@ -578,73 +882,33 @@
 
     function startGame() {
       score = 0;
-      timeLeft = 30;
-
       scoreEl.textContent = score;
-      timeEl.textContent = timeLeft;
-      msg.textContent = "Pop the balloon. Catch the dog for +5!";
+      msg.textContent = "Pop the balloon — or just slide your finger over things!";
 
       playing = true;
       startBtn.classList.add("hidden");
       target.classList.remove("hidden");
 
       clearField();
+      placeBalloon();
 
-      for (let i = 0; i < 2; i++) {
-        spawnBonus();
-      }
+      spawnAnimal();
+      spawnAnimal();
+      spawnMoon();
 
-      bonusTimer = setInterval(spawnBonus, 4000);
-      dogTimer = setInterval(spawnDog, 5000);
+      animalTimer = setInterval(spawnAnimal, 4500);
+      moonTimer = setInterval(spawnMoon, 9000);
+      dogTimer = setInterval(spawnDog, 8000);
 
-      clearInterval(timerId);
       cancelAnimationFrame(rafId);
-
-      moveTarget();
       rafId = requestAnimationFrame(gameLoop);
-
-      timerId = setInterval(() => {
-        timeLeft--;
-        timeEl.textContent = timeLeft;
-
-        if (timeLeft <= 0) {
-          endGame();
-        }
-      }, 1000);
-    }
-
-    function endGame() {
-      playing = false;
-      clearInterval(timerId);
-      clearInterval(bonusTimer);
-      clearInterval(dogTimer);
-      cancelAnimationFrame(rafId);
-
-      try {
-        window.speechSynthesis.cancel();
-      } catch (e) {}
-
-      clearField();
-
-      target.classList.add("hidden");
-      startBtn.classList.remove("hidden");
-      startBtn.textContent = "Play again";
-
-      msg.textContent = "Time! You scored " + score + ".";
     }
 
     target.addEventListener("pointerdown", (event) => {
       if (!playing) return;
       event.preventDefault();
-
-      const cx = target.offsetLeft + target.offsetWidth / 2;
-      const cy = target.offsetTop + target.offsetHeight / 2;
-
-      addPoint(event.clientX, event.clientY, 1);
-      tone(523, 0.15, "sine", 0.25);
-      burstTarget();
-      fireArrows(cx, cy, 2);
-      moveTarget();
+      event.stopPropagation();
+      popBalloon(event.clientX, event.clientY);
     });
 
     startBtn.addEventListener("click", startGame);
@@ -652,25 +916,22 @@
     soundBtn.addEventListener("click", () => {
       muted = !muted;
       soundBtn.textContent = muted ? "🔇" : "🔊";
-      if (muted) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch (e) {}
-      }
     });
 
-    window.addEventListener("pointerdown", () => {
+    window.addEventListener("pointerdown", (event) => {
       drawing = true;
+      handleTouchAt(event.clientX, event.clientY);
     });
 
     window.addEventListener("pointermove", (event) => {
       if (!drawing) return;
 
       const now = performance.now();
-      if (now - lastTrailTime < 50) return;
+      if (now - lastTrailTime < 40) return;
       lastTrailTime = now;
 
       trailDot(event.clientX, event.clientY);
+      handleTouchAt(event.clientX, event.clientY);
     });
 
     window.addEventListener("pointerup", () => {
@@ -682,7 +943,7 @@
     });
 
     window.addEventListener("resize", () => {
-      if (playing) moveTarget();
+      if (playing) placeBalloon();
     });
   </script>
 </body>

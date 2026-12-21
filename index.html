@@ -68,7 +68,7 @@
       z-index: 1;
     }
 
-    .star {
+    .floaty {
       position: fixed;
       display: grid;
       place-items: center;
@@ -97,6 +97,169 @@
     @keyframes wiggle {
       0%, 100% { transform: rotate(-10deg); }
       50%      { transform: rotate(10deg); }
+    }
+
+    /* ---- The lady: brunette, shoulder-length hair ---- */
+    .lady {
+      position: fixed;
+      width: 96px;
+      height: 112px;
+      z-index: 4;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      animation: dogPop 0.3s ease-out;
+    }
+
+    .lady .hair {
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: -6px;
+      bottom: 6px;
+      background: #5b3a1e;
+      border-radius: 48% 48% 42% 42% / 55% 55% 40% 40%;
+    }
+
+    .lady .face {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 68px;
+      height: 68px;
+      background: #ffd9b3;
+      border-radius: 50%;
+    }
+
+    .lady .eye {
+      position: absolute;
+      top: 36px;
+      width: 8px;
+      height: 8px;
+      background: #333;
+      border-radius: 50%;
+    }
+
+    .lady .eye.l { left: 33px; }
+    .lady .eye.r { left: 55px; }
+
+    .lady .smile {
+      position: absolute;
+      left: 39px;
+      top: 56px;
+      width: 18px;
+      height: 9px;
+      border-bottom: 3px solid #8a4b2a;
+      border-radius: 0 0 18px 18px;
+    }
+
+    .lady .cheek {
+      position: absolute;
+      top: 48px;
+      width: 10px;
+      height: 7px;
+      background: #ffb3a0;
+      border-radius: 50%;
+      opacity: 0.7;
+    }
+
+    .lady .cheek.l { left: 24px; }
+    .lady .cheek.r { left: 62px; }
+
+    /* ---- Stop screen: big bald, bearded man ---- */
+    #stopScreen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 22, 0.95);
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .stopCard {
+      background: #1b2438;
+      border-radius: 28px;
+      padding: 34px 44px;
+    }
+
+    .manFace {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 0 auto;
+      animation: facePop 0.4s ease-out;
+    }
+
+    @keyframes facePop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .manFace .head {
+      position: absolute;
+      inset: 0;
+      background: #f2c894;
+      border-radius: 50%;
+    }
+
+    .manFace .beard {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 100px;
+      height: 102px;
+      background: #5d3a1e;
+      border-radius: 18px 18px 105px 105px / 14px 14px 95px 95px;
+    }
+
+    .manFace .eye {
+      position: absolute;
+      top: 78px;
+      width: 14px;
+      height: 14px;
+      background: #2b2b2b;
+      border-radius: 50%;
+    }
+
+    .manFace .eye.l { left: 64px; }
+    .manFace .eye.r { left: 132px; }
+
+    .manFace .mouth {
+      position: absolute;
+      left: 84px;
+      top: 122px;
+      width: 42px;
+      height: 16px;
+      border-bottom: 5px solid #f2c894;
+      border-radius: 0 0 40px 40px;
+    }
+
+    .stopCard h2 {
+      font-size: 30px;
+      margin: 20px 0 6px;
+    }
+
+    .stopCard p {
+      color: #cbd5e1;
+      margin: 0 0 20px;
+    }
+
+    #againBtn {
+      background: #06d6a0;
+      color: #073b4c;
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 30px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #againBtn:disabled {
+      opacity: 0.35;
+      cursor: default;
     }
 
     .arrow {
@@ -192,61 +355,9 @@
         opacity: 0;
       }
     }
-        #byeScreen {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 14, 25, 0.92);
-      z-index: 20;
-      display: grid;
-      place-items: center;
-      text-align: center;
-      padding: 20px;
-    }
 
-    #byeScreen .card {
-      background: #1b2438;
-      border-radius: 24px;
-      padding: 30px 34px;
-    }
-
-    #byeScreen img {
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      object-fit: cover;
-      margin: 8px;
-      border: 4px solid #06d6a0;
-      animation: gentlePulse 2s ease-in-out infinite;
-    }
-
-    @keyframes gentlePulse {
-      0%, 100% { transform: scale(1); }
-      50%      { transform: scale(1.05); }
-    }
-
-    #byeScreen h2 {
-      margin: 10px 0 6px;
-      font-size: 28px;
-    }
-
-    #byeScreen p {
-      color: #cbd5e1;
-      margin: 6px 0 16px;
-    }
-
-    #byeClose {
-      background: #06d6a0;
-      color: #073b4c;
-      border: 0;
-      border-radius: 999px;
-      padding: 12px 24px;
-      font-size: 18px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .hidden {
-      display: none;
+         .hidden {
+      display: none !important;
     }
   </style>
 </head>
@@ -260,13 +371,19 @@
   <button id="startBtn">Start</button>
   <button id="target" class="hidden" aria-label="balloon">🎈</button>
   <div id="msg">Pop the balloon — or just slide your finger over things!</div>
-    <div id="byeScreen" class="hidden">
-    <div class="card">
-      <img src="dad.jpg" alt="Daddy">
-      <img src="mom.jpg" alt="Mommy">
-      <h2>Time to rest!</h2>
+
+  <div id="stopScreen" class="hidden">
+    <div class="stopCard">
+      <div class="manFace">
+        <div class="head"></div>
+        <div class="beard"></div>
+        <div class="eye l"></div>
+        <div class="eye r"></div>
+        <div class="mouth"></div>
+      </div>
+      <h2>Time to stop</h2>
       <p>Let's take a little break, okay?</p>
-      <button id="byeClose">Back to playing</button>
+      <button id="againBtn" disabled>Play again (10)</button>
     </div>
   </div>
 
@@ -274,6 +391,7 @@
     const target = document.getElementById("target");
     const startBtn = document.getElementById("startBtn");
     const soundBtn = document.getElementById("soundBtn");
+    const againBtn = document.getElementById("againBtn");
     const scoreEl = document.getElementById("score");
     const bestEl = document.getElementById("best");
     const msg = document.getElementById("msg");
@@ -286,12 +404,17 @@
     let arrows = [];
     let bonuses = [];
     let moons = [];
-    let stars = [];
+    let floaties = [];   // stars and hearts
     let dogs = [];
+    let ladies = [];
     let rafId = null;
+
     let animalTimer = null;
     let moonTimer = null;
     let dogTimer = null;
+    let ladyTimer = null;
+    let sessionTimer = null;
+    let againTimer = null;
 
     let drawing = false;
     let lastTrailTime = 0;
@@ -301,14 +424,20 @@
     const MAX_ARROWS = 30;
     const MAX_ANIMALS = 3;
     const MAX_MOONS = 2;
-    const MAX_STARS = 14;
+    const MAX_FLOATIES = 14;
     const MAX_DOGS = 1;
+    const MAX_LADIES = 1;
 
     const BALLOON_SIZE = 88;
     const ANIMAL_SIZE = 84;
     const MOON_SIZE = 132;
-    const STAR_SIZE = 38;
+    const FLOATY_SIZE = 38;
     const DOG_SIZE = 72;
+    const LADY_W = 96;
+    const LADY_H = 112;
+
+    const SESSION_SECONDS = 180;   // 3 minutes
+    const AGAIN_SECONDS = 10;      // button unlock delay
 
     const ANIMALS = [
       { emoji: "🐴", name: "Horse" },
@@ -350,7 +479,6 @@
       } catch (e) {}
     }
 
-    // One small tone. "when" = seconds from now.
     function blip(type, f0, f1, when, dur, vol) {
       if (!audioCtx) return;
 
@@ -411,6 +539,26 @@
       if (muted) return;
       ensureAudio();
       blip("sine", 1046, null, 0, 0.1, 0.12);
+    }
+
+    // Softest sound in the game — for hearts and the lady
+    function playSoftSound() {
+      if (muted) return;
+      ensureAudio();
+      blip("sine", 880, null, 0, 0.15, 0.06);
+      blip("sine", 1174, null, 0.1, 0.2, 0.05);
+    }
+
+    function speakStop() {
+      if (muted) return;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("Time to stop, little one.");
+        u.rate = 0.85;
+        u.pitch = 0.75;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
     }
 
     function placeBalloon() {
@@ -512,7 +660,7 @@
 
     function spawnAnimal() {
       if (!playing) return;
-      if (animalsCount() >= MAX_ANIMALS) return;
+      if (bonuses.length >= MAX_ANIMALS) return;
 
       const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
 
@@ -540,10 +688,6 @@
         event.stopPropagation();
         popAnimal(obj, false);
       });
-    }
-
-    function animalsCount() {
-      return bonuses.length;
     }
 
     function popAnimal(obj, byArrow) {
@@ -608,22 +752,22 @@
       addPoint(cx, cy, 2);
       playMoonSound();
       explodeAt(cx, cy);
-      spawnStars(cx, cy, 4 + Math.floor(Math.random() * 3));
+      spawnFloaties(cx, cy, 4 + Math.floor(Math.random() * 3), "⭐", "star");
     }
 
-    function spawnStars(x, y, count) {
+    function spawnFloaties(x, y, count, emoji, kind) {
       for (let i = 0; i < count; i++) {
-        if (stars.length >= MAX_STARS) return;
+        if (floaties.length >= MAX_FLOATIES) return;
 
         const el = document.createElement("div");
-        el.className = "star";
-        el.textContent = "⭐";
-        el.style.width = STAR_SIZE + "px";
-        el.style.height = STAR_SIZE + "px";
-        el.style.fontSize = Math.round(STAR_SIZE * 0.8) + "px";
+        el.className = "floaty";
+        el.textContent = emoji;
+        el.style.width = FLOATY_SIZE + "px";
+        el.style.height = FLOATY_SIZE + "px";
+        el.style.fontSize = Math.round(FLOATY_SIZE * 0.8) + "px";
 
-        const sx = x - STAR_SIZE / 2;
-        const sy = y - STAR_SIZE / 2;
+        const sx = x - FLOATY_SIZE / 2;
+        const sy = y - FLOATY_SIZE / 2;
 
         el.style.left = sx + "px";
         el.style.top = sy + "px";
@@ -634,34 +778,106 @@
           el: el,
           x: sx,
           y: sy,
-          size: STAR_SIZE,
+          size: FLOATY_SIZE,
           vx: (Math.random() - 0.5) * 1.2,
           vy: (Math.random() - 0.5) * 1.2,
+          kind: kind,
           expires: performance.now() + 12000
         };
 
-        stars.push(obj);
+        floaties.push(obj);
 
         el.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          collectStar(obj);
+          collectFloaty(obj);
         });
       }
     }
 
-    function collectStar(obj) {
-      const index = stars.indexOf(obj);
+    function collectFloaty(obj) {
+      const index = floaties.indexOf(obj);
       if (index === -1) return;
 
       const cx = obj.x + obj.size / 2;
       const cy = obj.y + obj.size / 2;
 
-      stars.splice(index, 1);
+      floaties.splice(index, 1);
       obj.el.remove();
 
       addPoint(cx, cy, 1);
-      playStarSound();
+
+      if (obj.kind === "heart") {
+        playSoftSound();
+      } else {
+        playStarSound();
+      }
+    }
+
+    function spawnLady() {
+      if (!playing) return;
+      if (ladies.length >= MAX_LADIES) return;
+
+      const el = document.createElement("div");
+      el.className = "lady";
+      el.innerHTML =
+        '<div class="hair"></div>' +
+        '<div class="face"></div>' +
+        '<div class="eye l"></div>' +
+        '<div class="eye r"></div>' +
+        '<div class="smile"></div>' +
+        '<div class="cheek l"></div>' +
+        '<div class="cheek r"></div>';
+
+      const pad = 30;
+      const x = pad + Math.random() * Math.max(0, window.innerWidth - LADY_W - pad * 2);
+      const y = pad + Math.random() * Math.max(0, window.innerHeight - LADY_H - pad * 2);
+
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      document.body.appendChild(el);
+      playSoftSound();
+
+      const lady = { el: el, x: x, y: y, w: LADY_W, h: LADY_H, life: null };
+
+      lady.life = setTimeout(() => {
+        removeLady(lady);
+      }, 8000);
+
+      ladies.push(lady);
+
+      el.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        popLady(lady);
+      });
+    }
+
+    function removeLady(lady) {
+      clearTimeout(lady.life);
+      lady.el.remove();
+
+      const index = ladies.indexOf(lady);
+      if (index !== -1) {
+        ladies.splice(index, 1);
+      }
+    }
+
+    function popLady(lady) {
+      const index = ladies.indexOf(lady);
+      if (index === -1) return;
+
+      const cx = lady.x + lady.w / 2;
+      const cy = lady.y + lady.h / 2;
+
+      ladies.splice(index, 1);
+      clearTimeout(lady.life);
+      lady.el.remove();
+
+      addPoint(cx, cy, 1);
+      playSoftSound();
+      spawnFloaties(cx, cy, 5 + Math.floor(Math.random() * 3), "❤️", "heart");
     }
 
     function spawnDog() {
@@ -747,17 +963,14 @@
       }
     }
 
-    // Sliding finger destroys things too — perfect for little hands.
     function handleTouchAt(x, y) {
       if (!playing) return;
 
-      // Balloon
       const c = balloonCenter();
       if (Math.hypot(x - c.x, y - c.y) < BALLOON_SIZE / 2 + 22) {
         popBalloon(x, y);
       }
 
-      // Animals
       for (let i = bonuses.length - 1; i >= 0; i--) {
         const b = bonuses[i];
         const bx = b.x + b.size / 2;
@@ -767,7 +980,6 @@
         }
       }
 
-      // Moons
       for (let i = moons.length - 1; i >= 0; i--) {
         const m = moons[i];
         const mx = m.x + m.size / 2;
@@ -777,17 +989,15 @@
         }
       }
 
-      // Stars
-      for (let i = stars.length - 1; i >= 0; i--) {
-        const s = stars[i];
+      for (let i = floaties.length - 1; i >= 0; i--) {
+        const s = floaties[i];
         const sx = s.x + s.size / 2;
         const sy = s.y + s.size / 2;
         if (Math.hypot(x - sx, y - sy) < s.size / 2 + 24) {
-          collectStar(s);
+          collectFloaty(s);
         }
       }
 
-      // Dog
       for (let i = dogs.length - 1; i >= 0; i--) {
         const d = dogs[i];
         const dx = d.x + d.size / 2;
@@ -796,12 +1006,20 @@
           catchDog(d);
         }
       }
+
+      for (let i = ladies.length - 1; i >= 0; i--) {
+        const L = ladies[i];
+        const lx = L.x + L.w / 2;
+        const ly = L.y + L.h / 2;
+        if (Math.hypot(x - lx, y - ly) < L.w / 2 + 22) {
+          popLady(L);
+        }
+      }
     }
 
     function gameLoop() {
       const now = performance.now();
 
-      // Arrows
       for (let i = arrows.length - 1; i >= 0; i--) {
         const a = arrows[i];
 
@@ -820,7 +1038,6 @@
 
         let consumed = false;
 
-        // Arrow vs animal
         for (let j = bonuses.length - 1; j >= 0; j--) {
           const b = bonuses[j];
           const bx = b.x + b.size / 2;
@@ -836,7 +1053,6 @@
         }
         if (consumed) continue;
 
-        // Arrow vs moon
         for (let j = moons.length - 1; j >= 0; j--) {
           const m = moons[j];
           const mx = m.x + m.size / 2;
@@ -852,14 +1068,28 @@
         }
         if (consumed) continue;
 
-        // Arrow vs star
-        for (let j = stars.length - 1; j >= 0; j--) {
-          const s = stars[j];
+        for (let j = floaties.length - 1; j >= 0; j--) {
+          const s = floaties[j];
           const sx = s.x + s.size / 2;
           const sy = s.y + s.size / 2;
 
           if (Math.hypot(a.x - sx, a.y - sy) < s.size / 2 + 12) {
-            collectStar(s);
+            collectFloaty(s);
+            a.el.remove();
+            arrows.splice(i, 1);
+            consumed = true;
+            break;
+          }
+        }
+        if (consumed) continue;
+
+        for (let j = ladies.length - 1; j >= 0; j--) {
+          const L = ladies[j];
+          const lx = L.x + L.w / 2;
+          const ly = L.y + L.h / 2;
+
+          if (Math.hypot(a.x - lx, a.y - ly) < L.w / 2 + 12) {
+            popLady(L);
             a.el.remove();
             arrows.splice(i, 1);
             break;
@@ -867,7 +1097,6 @@
         }
       }
 
-      // Moons drift slowly and bounce
       for (let i = 0; i < moons.length; i++) {
         const m = moons[i];
 
@@ -884,9 +1113,8 @@
         m.el.style.top = m.y + "px";
       }
 
-      // Stars float and fade
-      for (let i = stars.length - 1; i >= 0; i--) {
-        const s = stars[i];
+      for (let i = floaties.length - 1; i >= 0; i--) {
+        const s = floaties[i];
 
         s.x += s.vx;
         s.y += s.vy;
@@ -900,7 +1128,7 @@
         const remain = s.expires - now;
         if (remain <= 0) {
           s.el.remove();
-          stars.splice(i, 1);
+          floaties.splice(i, 1);
         } else if (remain < 3000) {
           s.el.style.opacity = remain / 3000;
         }
@@ -931,58 +1159,24 @@
       for (let i = 0; i < moons.length; i++) moons[i].el.remove();
       moons = [];
 
-      for (let i = 0; i < stars.length; i++) stars[i].el.remove();
-      stars = [];
+      for (let i = 0; i < floaties.length; i++) floaties[i].el.remove();
+      floaties = [];
 
       for (let i = 0; i < dogs.length; i++) {
         clearTimeout(dogs[i].life);
         dogs[i].el.remove();
       }
       dogs = [];
-    }
 
-        const SESSION_MINUTES = 1;
-    let sessionTimer = null;
-    let sessionLeft = SESSION_MINUTES * 60;
-
-    function tickSession() {
-      sessionLeft--;
-      if (sessionLeft <= 0) {
-        timeUp();
+      for (let i = 0; i < ladies.length; i++) {
+        clearTimeout(ladies[i].life);
+        ladies[i].el.remove();
       }
-    }
-
-    function timeUp() {
-      playing = false;
-      clearInterval(sessionTimer);
-      clearInterval(animalTimer);
-      clearInterval(moonTimer);
-      clearInterval(dogTimer);
-      cancelAnimationFrame(rafId);
-
-      if (!muted) {
-        ensureAudio();
-        blip("sine", 659, null, 0, 0.3, 0.15);
-        blip("sine", 523, null, 0.35, 0.4, 0.15);
-      }
-
-      document.getElementById("byeScreen").classList.remove("hidden");
-    }
-
-    function resumeGame() {
-      document.getElementById("byeScreen").classList.add("hidden");
-      sessionLeft = SESSION_MINUTES * 60;
-      playing = true;
-      animalTimer = setInterval(spawnAnimal, 4500);
-      moonTimer = setInterval(spawnMoon, 9000);
-      dogTimer = setInterval(spawnDog, 8000);
-      sessionTimer = setInterval(tickSession, 1000);
-      rafId = requestAnimationFrame(gameLoop);
+      ladies = [];
     }
 
     function startGame() {
       score = 0;
-            sessionLeft = SESSION_MINUTES * 60;
       scoreEl.textContent = score;
       msg.textContent = "Pop the balloon — or just slide your finger over things!";
 
@@ -1000,9 +1194,77 @@
       animalTimer = setInterval(spawnAnimal, 4500);
       moonTimer = setInterval(spawnMoon, 9000);
       dogTimer = setInterval(spawnDog, 8000);
-            sessionTimer = setInterval(tickSession, 1000);
+      ladyTimer = setInterval(spawnLady, 14000);
+      sessionTimer = setInterval(tickSession, 1000);
 
       cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    let sessionLeft = SESSION_SECONDS;
+
+    function tickSession() {
+      sessionLeft--;
+      if (sessionLeft <= 0) {
+        timeUp();
+      }
+    }
+
+    function timeUp() {
+      playing = false;
+      drawing = false;
+
+      clearInterval(sessionTimer);
+      clearInterval(animalTimer);
+      clearInterval(moonTimer);
+      clearInterval(dogTimer);
+      clearInterval(ladyTimer);
+      cancelAnimationFrame(rafId);
+
+      if (!muted) {
+        ensureAudio();
+        blip("sine", 659, null, 0, 0.3, 0.14);
+        blip("sine", 523, null, 0.35, 0.45, 0.12);
+      }
+
+      speakStop();
+      startAgainCountdown();
+      document.getElementById("stopScreen").classList.remove("hidden");
+    }
+
+    function startAgainCountdown() {
+      let secs = AGAIN_SECONDS;
+      againBtn.disabled = true;
+      againBtn.textContent = "Play again (" + secs + ")";
+
+      clearInterval(againTimer);
+      againTimer = setInterval(() => {
+        secs--;
+        if (secs <= 0) {
+          clearInterval(againTimer);
+          againBtn.disabled = false;
+          againBtn.textContent = "Play again";
+        } else {
+          againBtn.textContent = "Play again (" + secs + ")";
+        }
+      }, 1000);
+    }
+
+    function resumeGame() {
+      if (againBtn.disabled) return;
+
+      clearInterval(againTimer);
+      document.getElementById("stopScreen").classList.add("hidden");
+
+      sessionLeft = SESSION_SECONDS;
+      playing = true;
+
+      animalTimer = setInterval(spawnAnimal, 4500);
+      moonTimer = setInterval(spawnMoon, 9000);
+      dogTimer = setInterval(spawnDog, 8000);
+      ladyTimer = setInterval(spawnLady, 14000);
+      sessionTimer = setInterval(tickSession, 1000);
+
       rafId = requestAnimationFrame(gameLoop);
     }
 
@@ -1014,11 +1276,17 @@
     });
 
     startBtn.addEventListener("click", startGame);
-        document.getElementById("byeClose").addEventListener("click", resumeGame);
+
+    againBtn.addEventListener("click", resumeGame);
 
     soundBtn.addEventListener("click", () => {
       muted = !muted;
       soundBtn.textContent = muted ? "🔇" : "🔊";
+      if (muted) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
     });
 
     window.addEventListener("pointerdown", (event) => {

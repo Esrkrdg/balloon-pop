@@ -192,6 +192,58 @@
         opacity: 0;
       }
     }
+        #byeScreen {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 25, 0.92);
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #byeScreen .card {
+      background: #1b2438;
+      border-radius: 24px;
+      padding: 30px 34px;
+    }
+
+    #byeScreen img {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin: 8px;
+      border: 4px solid #06d6a0;
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.05); }
+    }
+
+    #byeScreen h2 {
+      margin: 10px 0 6px;
+      font-size: 28px;
+    }
+
+    #byeScreen p {
+      color: #cbd5e1;
+      margin: 6px 0 16px;
+    }
+
+    #byeClose {
+      background: #06d6a0;
+      color: #073b4c;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
     .hidden {
       display: none;
@@ -208,6 +260,15 @@
   <button id="startBtn">Start</button>
   <button id="target" class="hidden" aria-label="balloon">🎈</button>
   <div id="msg">Pop the balloon — or just slide your finger over things!</div>
+    <div id="byeScreen" class="hidden">
+    <div class="card">
+      <img src="dad.jpg" alt="Daddy">
+      <img src="mom.jpg" alt="Mommy">
+      <h2>Time to rest!</h2>
+      <p>Let's take a little break, okay?</p>
+      <button id="byeClose">Back to playing</button>
+    </div>
+  </div>
 
   <script>
     const target = document.getElementById("target");
@@ -880,8 +941,48 @@
       dogs = [];
     }
 
+        const SESSION_MINUTES = 1;
+    let sessionTimer = null;
+    let sessionLeft = SESSION_MINUTES * 60;
+
+    function tickSession() {
+      sessionLeft--;
+      if (sessionLeft <= 0) {
+        timeUp();
+      }
+    }
+
+    function timeUp() {
+      playing = false;
+      clearInterval(sessionTimer);
+      clearInterval(animalTimer);
+      clearInterval(moonTimer);
+      clearInterval(dogTimer);
+      cancelAnimationFrame(rafId);
+
+      if (!muted) {
+        ensureAudio();
+        blip("sine", 659, null, 0, 0.3, 0.15);
+        blip("sine", 523, null, 0.35, 0.4, 0.15);
+      }
+
+      document.getElementById("byeScreen").classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      document.getElementById("byeScreen").classList.add("hidden");
+      sessionLeft = SESSION_MINUTES * 60;
+      playing = true;
+      animalTimer = setInterval(spawnAnimal, 4500);
+      moonTimer = setInterval(spawnMoon, 9000);
+      dogTimer = setInterval(spawnDog, 8000);
+      sessionTimer = setInterval(tickSession, 1000);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
     function startGame() {
       score = 0;
+            sessionLeft = SESSION_MINUTES * 60;
       scoreEl.textContent = score;
       msg.textContent = "Pop the balloon — or just slide your finger over things!";
 
@@ -899,6 +1000,7 @@
       animalTimer = setInterval(spawnAnimal, 4500);
       moonTimer = setInterval(spawnMoon, 9000);
       dogTimer = setInterval(spawnDog, 8000);
+            sessionTimer = setInterval(tickSession, 1000);
 
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(gameLoop);
@@ -912,6 +1014,7 @@
     });
 
     startBtn.addEventListener("click", startGame);
+        document.getElementById("byeClose").addEventListener("click", resumeGame);
 
     soundBtn.addEventListener("click", () => {
       muted = !muted;
